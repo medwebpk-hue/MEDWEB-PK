@@ -1,9 +1,13 @@
+import CourseReferralPanel from '../components/CourseReferralPanel'
+import { downloadAmbassadorLetter } from '../lib/ambassadorLetterGenerator'
+import { settingsService } from '../firebase/services'
 import { useEffect, useState } from 'react'
 import {
   Users, User, Star, Trophy, Target, Copy, Check, GraduationCap, CreditCard, ShieldCheck,
   Linkedin, MessageCircle as WhatsAppIcon, Instagram, Phone, Mail, Globe, Megaphone,
 } from 'lucide-react'
 import { webinarsService, ambassadorRanksService } from '../firebase/services'
+import { displayAppointmentRole } from '../lib/ambassadorAppointments'
 import { computeAmbassadorRank, DEFAULT_RANK_THRESHOLDS } from '../lib/ambassadorRank'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import AmbassadorLayout from '../ambassador/AmbassadorLayout'
@@ -141,7 +145,7 @@ export default function AmbassadorDashboard() {
                 <span className="inline-block text-[10px] font-bold tracking-wider px-3 py-1 rounded-full bg-[#64ac37] text-white mb-2">MEDWEB AMBASSADOR</span>
                 <div className="font-black text-2xl sm:text-3xl truncate">{ambassador.name}</div>
                 <div className="flex items-center gap-1.5 mt-1.5 text-white/85 text-sm">
-                  <User size={14} /> {rank}
+                  <User size={14} /> {displayAppointmentRole(ambassador)}
                 </div>
                 <div className="inline-flex items-center gap-1.5 mt-2.5 bg-[#0B1220]/40 px-3 py-1.5 rounded-full text-xs font-bold">
                   <CreditCard size={13} /> {ambassador.ambCode || ambassador.referralCode || '—'}
@@ -163,7 +167,7 @@ export default function AmbassadorDashboard() {
           <StatCard icon={Users} label="Total Points" value={points.toLocaleString()} accent={{ bg: '#e6f7ec', color: '#2f9e58' }} />
           <StatCard icon={Star} label="This Month" value={pointsThisMonth.toLocaleString()} accent={{ bg: '#eff6ff', color: '#1655c3' }} />
           <StatCard icon={Trophy}
-            label={nextRank ? `Points to Reach ${nextRank}` : 'Rank Achieved 🎉'}
+            label={nextRank ? `Points to Reach ${nextRank}` : 'Referral Rank Achieved 🎉'}
             value={nextRank ? pointsToNext.toLocaleString() : '🏆'}
             accent={{ bg: '#fff8e6', color: '#d97706' }}
             progressPct={nextRank ? progressPct : undefined}
@@ -172,10 +176,15 @@ export default function AmbassadorDashboard() {
         </div>
         {nextRank && (
           <p className="text-xs text-gray-500 -mt-2 px-1">
-            🎯 <span className="font-bold text-[#1a1a1a]">{pointsToNext} more referral{pointsToNext === 1 ? '' : 's'}</span> to unlock <span className="font-bold text-[#1655c3]">{nextRank}</span>.
+            🎯 <span className="font-bold text-[#1a1a1a]">{pointsToNext} more referral{pointsToNext === 1 ? '' : 's'}</span> to unlock referral rank <span className="font-bold text-[#1655c3]">{nextRank}</span>.
           </p>
         )}
 
+        <CourseReferralPanel partner={ambassador} />
+        <section className="bg-white rounded-2xl p-5 flex flex-wrap gap-3 items-center"><h2 className="font-bold">Your ambassador documents</h2>
+          {ambassador.cardImageUrl && <a className="text-blue-700 font-semibold text-sm" href={ambassador.cardImageUrl} download="MEDWEB-Ambassador-Card.jpg" target="_blank" rel="noreferrer">Download card</a>}
+          {ambassador.letterIssued && <button className="text-blue-700 font-semibold text-sm" onClick={async () => { try { const cfg = await settingsService.get(); await downloadAmbassadorLetter(ambassador, cfg?.ambassadorLetter) } catch(e) { alert(e.message) } }}>Download appointment letter</button>}
+        </section>
         {/* 3. Referral Link card */}
         <div className="rounded-2xl p-6 sm:p-8 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #eafbe4, #f2fff6)' }}>
           <div className="relative z-10 grid lg:grid-cols-[1fr_auto] gap-6 items-center">

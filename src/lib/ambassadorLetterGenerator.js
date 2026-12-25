@@ -7,6 +7,7 @@
 // then wraps that image into a downloadable PDF via jsPDF. No server needed.
 
 import jsPDF from 'jspdf'
+import { displayAppointmentRole } from './ambassadorAppointments.js'
 import html2canvas from 'html2canvas'
 
 function loadImage(url) {
@@ -27,20 +28,20 @@ function fillTokens(text, ambassador) {
     name: ambassador.name || '',
     code: ambassador.ambCode || '',
     university: ambassador.university || '',
-    role: ambassador.rank || 'Ambassador',
-    rank: ambassador.rank || 'Ambassador',
+    role: displayAppointmentRole(ambassador),
+    rank: displayAppointmentRole(ambassador),
     degreeProgram: ambassador.degreeProgram || '',
     semester: ambassador.semester || '',
     city: ambassador.city || '',
     status: ambassador.status || '',
     points: ambassador.points != null ? String(ambassador.points) : '0',
-    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }),
+    date: new Date(ambassador.appointmentDate || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }),
   }
   // Matches both the new {name} convention and the old {{name}} one some
   // admins may already have saved from before letters supported a full
   // admin-authored body — without this, {{name}} would only have its inner
   // {name} replaced, leaving stray outer braces like "{Ahmed Raza}" behind.
-  return String(text || '').replace(/\{\{?(\w+)\}?\}/g, (match, key) => (key in values ? values[key] : match))
+  return String(text || '').replace(/\{\{?(\w+)\}?\}/g, (match, key) => (key in values ? String(values[key]).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) : match))
 }
 
 // Rasterizes the letter body's rich HTML (bold/highlight/italic/lists/
@@ -107,7 +108,7 @@ async function compositeLetterCanvas({ ambassador, letterCfg }) {
   ctx.font = `bold ${date.fontSize}px Helvetica, Arial, sans-serif`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
+  const today = new Date(ambassador.appointmentDate || Date.now()).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
   ctx.fillText(today, (date.xPct / 100) * canvas.width, (date.yPct / 100) * canvas.height)
 
   return canvas
